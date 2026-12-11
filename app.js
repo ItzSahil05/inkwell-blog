@@ -39,12 +39,14 @@
     siteTitle: $("site-title"),
     heroTitle: $("hero-title"),
     heroAuthor: $("hero-author"),
+    mastheadDate: $("masthead-date"),
     siteTagline: $("site-tagline"),
     footerCopy: $("footer-copy"),
     modeBadge: $("mode-badge"),
     themeToggle: $("theme-toggle"),
     themeIcon: $("theme-icon"),
     adminNavBtn: $("admin-nav-btn"),
+    readingProgress: $("reading-progress"),
     toast: $("toast"),
 
     feedView: $("feed-view"),
@@ -54,6 +56,8 @@
     searchInput: $("search-input"),
     tagFilters: $("tag-filters"),
     postsStatus: $("posts-status"),
+    featuredPost: $("featured-post"),
+    postsSectionHead: $("posts-section-head"),
     postsGrid: $("posts-grid"),
     emptyState: $("empty-state"),
 
@@ -63,12 +67,13 @@
     articleCover: $("article-cover"),
     articleTags: $("article-tags"),
     articleTitle: $("article-title"),
-    articleAuthor: $("article-author"),
+    articleAuthorBadge: $("article-author-badge"),
     articleDate: $("article-date"),
     articleReadtime: $("article-readtime"),
     articleBody: $("article-body"),
     likeBtn: $("like-btn"),
     likeCount: $("like-count"),
+    shareBtn: $("share-btn"),
 
     commentsCount: $("comments-count"),
     commentForm: $("comment-form"),
@@ -105,6 +110,7 @@
     postContent: $("post-content"),
     writePane: $("write-pane"),
     previewPane: $("preview-pane"),
+    editorWordCount: $("editor-word-count"),
     postPublished: $("post-published"),
     deletePostBtn: $("delete-post-btn"),
     savePostBtn: $("save-post-btn")
@@ -578,12 +584,18 @@
   // Rendering
   // ---------------------------------------------------------------------------
   function applyBrandingAndTheme() {
-    document.title = `${cfg.SITE_TITLE} — Blog`;
+    document.title = `${cfg.SITE_TITLE} — Editorial Blog`;
     el.siteTitle.textContent = cfg.SITE_TITLE;
     el.heroTitle.textContent = cfg.SITE_TITLE;
     el.heroAuthor.textContent = `By ${cfg.AUTHOR_NAME}`;
+    el.mastheadDate.textContent = new Date().toLocaleDateString(undefined, {
+      weekday: "long",
+      year: "numeric",
+      month: "short",
+      day: "numeric"
+    });
     el.siteTagline.textContent = cfg.SITE_TAGLINE;
-    el.footerCopy.textContent = `${cfg.SITE_TITLE} · Hosted free as a static site`;
+    el.footerCopy.textContent = `${cfg.SITE_TITLE} · Independent Journal`;
 
     el.modeBadge.textContent = state.isSupabase ? "Live Supabase" : "Local Demo";
     el.modeBadge.classList.toggle("live", state.isSupabase);
@@ -608,7 +620,59 @@
     el.feedView.hidden = name !== "feed";
     el.postView.hidden = name !== "post";
     el.adminView.hidden = name !== "admin";
+    el.readingProgress.hidden = name !== "post";
+    if (name !== "post") {
+      el.readingProgress.style.width = "0%";
+    }
     window.scrollTo({ top: 0, behavior: "instant" });
+  }
+
+  function updateReadingProgress() {
+    if (el.postView.hidden) return;
+    const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+    const pct = docHeight > 0 ? Math.min(100, Math.max(0, (window.scrollY / docHeight) * 100)) : 0;
+    el.readingProgress.style.width = `${pct}%`;
+  }
+
+  function createAuthorBadge(authorName) {
+    const badge = document.createElement("span");
+    badge.className = "author-badge";
+
+    const avatar = document.createElement("span");
+    avatar.className = "author-avatar";
+    avatar.setAttribute("aria-hidden", "true");
+    avatar.textContent = (String(authorName || "A").trim()[0] || "A").toUpperCase();
+
+    const name = document.createElement("span");
+    name.textContent = authorName;
+
+    badge.append(avatar, name);
+    return badge;
+  }
+
+  function appendTagChips(container, tags, limit = 6) {
+    container.innerHTML = "";
+    for (const tag of (tags || []).slice(0, limit)) {
+      const chip = document.createElement("span");
+      chip.className = "tag-chip";
+      chip.textContent = `#${tag}`;
+      container.appendChild(chip);
+    }
+  }
+
+  function bindCardNavigation(node, slug) {
+    node.tabIndex = 0;
+    node.setAttribute("role", "link");
+    const openPost = () => {
+      location.hash = `#/post/${encodeURIComponent(slug)}`;
+    };
+    node.addEventListener("click", openPost);
+    node.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        openPost();
+      }
+    });
   }
 
   function renderTagFilters(posts) {
@@ -635,6 +699,128 @@
     }
   }
 
+  function renderFeaturedCard(post) {
+    const card = document.createElement("article");
+    card.className = "featured-card";
+    bindCardNavigation(card, post.slug);
+
+    const media = document.createElement("div");
+    media.className = "featured-media";
+
+    const coverUrl = safeHttpUrl(post.cover_url);
+    if (coverUrl) {
+      const img = document.createElement("img");
+      img.src = coverUrl;
+      img.alt = post.title;
+      media.appendChild(img);
+    }
+
+    const label = document.createElement("span");
+    label.className = "featured-label";
+    label.textContent = "Featured Story";
+    media.appendChild(label);
+
+    const content = document.createElement("div");
+    content.className = "featured-content";
+
+    const top = document.createElement("div");
+    if (post.tags && post.tags.length) {
+      const tagsRow = document.createElement("div");
+      tagsRow.className = "card-tags";
+      appendTagChips(tagsRow, post.tags, 4);
+      top.appendChild(tagsRow);
+    }
+
+    const title = document.createElement("h2");
+    title.className = "featured-title";
+    title.textContent = post.title;
+
+    const excerpt = document.createElement("p");
+    excerpt.className = "featured-excerpt";
+    excerpt.textContent = post.excerpt || `${post.content.slice(0, 180)}...`;
+    top.append(title, excerpt);
+
+    const footer = document.createElement("div");
+    footer.className = "featured-footer";
+
+    const author = createAuthorBadge(cfg.AUTHOR_NAME);
+
+    const stats = document.createElement("div");
+    stats.className = "featured-stats";
+    const commentCount = state.commentCounts[post.id] || 0;
+    stats.textContent = `${formatDate(post.created_at)} · ${estimateReadTime(post.content)} · ♥ ${post.likes || 0} · 💬 ${commentCount}`;
+
+    const cta = document.createElement("span");
+    cta.className = "read-cta";
+    cta.textContent = "Read story →";
+
+    footer.append(author, stats, cta);
+    content.append(top, footer);
+    card.append(media, content);
+    return card;
+  }
+
+  function renderPostCard(post) {
+    const card = document.createElement("article");
+    card.className = "post-card";
+    bindCardNavigation(card, post.slug);
+
+    const coverUrl = safeHttpUrl(post.cover_url);
+    if (coverUrl) {
+      const img = document.createElement("img");
+      img.className = "card-cover";
+      img.src = coverUrl;
+      img.alt = post.title;
+      img.loading = "lazy";
+      card.appendChild(img);
+    } else {
+      const banner = document.createElement("div");
+      banner.className = "card-editorial-banner";
+      if (post.tags && post.tags.length) {
+        const chip = document.createElement("span");
+        chip.className = "tag-chip";
+        chip.textContent = `#${post.tags[0]}`;
+        banner.appendChild(chip);
+      }
+      card.appendChild(banner);
+    }
+
+    const body = document.createElement("div");
+    body.className = "card-body";
+
+    if (post.tags && post.tags.length) {
+      const tagsRow = document.createElement("div");
+      tagsRow.className = "card-tags";
+      appendTagChips(tagsRow, post.tags, 3);
+      body.appendChild(tagsRow);
+    }
+
+    const title = document.createElement("h2");
+    title.className = "card-title";
+    title.textContent = post.title;
+    body.appendChild(title);
+
+    const excerpt = document.createElement("p");
+    excerpt.className = "card-excerpt";
+    excerpt.textContent = post.excerpt || `${post.content.slice(0, 130)}...`;
+    body.appendChild(excerpt);
+
+    const meta = document.createElement("div");
+    meta.className = "card-meta";
+
+    const author = createAuthorBadge(cfg.AUTHOR_NAME);
+
+    const right = document.createElement("span");
+    right.className = "card-meta-right";
+    const commentCount = state.commentCounts[post.id] || 0;
+    right.textContent = `${estimateReadTime(post.content)} · ♥ ${post.likes || 0} · 💬 ${commentCount}`;
+
+    meta.append(author, right);
+    body.appendChild(meta);
+    card.appendChild(body);
+    return card;
+  }
+
   function renderFeed() {
     const published = state.posts.filter((p) => p.published);
     renderTagFilters(state.posts);
@@ -648,77 +834,22 @@
       return haystack.includes(q);
     });
 
+    el.featuredPost.innerHTML = "";
     el.postsGrid.innerHTML = "";
     el.emptyState.hidden = filtered.length > 0;
 
-    for (const post of filtered) {
-      const card = document.createElement("article");
-      card.className = "post-card";
-      card.tabIndex = 0;
-      card.setAttribute("role", "link");
-      card.addEventListener("click", () => {
-        location.hash = `#/post/${encodeURIComponent(post.slug)}`;
-      });
-      card.addEventListener("keydown", (e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          location.hash = `#/post/${encodeURIComponent(post.slug)}`;
-        }
-      });
+    const showFeatured = state.activeTag === "all" && !q && filtered.length > 0;
+    el.featuredPost.hidden = !showFeatured;
 
-      const coverUrl = safeHttpUrl(post.cover_url);
-      if (coverUrl) {
-        const img = document.createElement("img");
-        img.className = "card-cover";
-        img.src = coverUrl;
-        img.alt = post.title;
-        img.loading = "lazy";
-        card.appendChild(img);
-      } else {
-        const bar = document.createElement("div");
-        bar.className = "card-accent-bar";
-        card.appendChild(bar);
-      }
+    const gridPosts = showFeatured ? filtered.slice(1) : filtered;
+    el.postsSectionHead.hidden = !(showFeatured && gridPosts.length > 0);
 
-      const body = document.createElement("div");
-      body.className = "card-body";
+    if (showFeatured) {
+      el.featuredPost.appendChild(renderFeaturedCard(filtered[0]));
+    }
 
-      if (post.tags && post.tags.length) {
-        const tagsRow = document.createElement("div");
-        tagsRow.className = "card-tags";
-        for (const tag of post.tags.slice(0, 4)) {
-          const chip = document.createElement("span");
-          chip.className = "tag-chip";
-          chip.textContent = `#${tag}`;
-          tagsRow.appendChild(chip);
-        }
-        body.appendChild(tagsRow);
-      }
-
-      const title = document.createElement("h2");
-      title.className = "card-title";
-      title.textContent = post.title;
-      body.appendChild(title);
-
-      const excerpt = document.createElement("p");
-      excerpt.className = "card-excerpt";
-      excerpt.textContent = post.excerpt || `${post.content.slice(0, 120)}...`;
-      body.appendChild(excerpt);
-
-      const meta = document.createElement("div");
-      meta.className = "card-meta";
-
-      const left = document.createElement("span");
-      left.textContent = `${formatDate(post.created_at)} · ${estimateReadTime(post.content)}`;
-
-      const right = document.createElement("span");
-      const commentCount = state.commentCounts[post.id] || 0;
-      right.textContent = `♥ ${post.likes || 0} · 💬 ${commentCount}`;
-
-      meta.append(left, right);
-      body.appendChild(meta);
-      card.appendChild(body);
-      el.postsGrid.appendChild(card);
+    for (const post of gridPosts) {
+      el.postsGrid.appendChild(renderPostCard(post));
     }
   }
 
@@ -740,16 +871,11 @@
       el.articleCover.alt = post.title;
     }
 
-    el.articleTags.innerHTML = "";
-    for (const tag of post.tags || []) {
-      const chip = document.createElement("span");
-      chip.className = "tag-chip";
-      chip.textContent = `#${tag}`;
-      el.articleTags.appendChild(chip);
-    }
+    appendTagChips(el.articleTags, post.tags, 10);
 
     el.articleTitle.textContent = post.title;
-    el.articleAuthor.textContent = cfg.AUTHOR_NAME;
+    el.articleAuthorBadge.innerHTML = "";
+    el.articleAuthorBadge.appendChild(createAuthorBadge(cfg.AUTHOR_NAME));
     el.articleDate.textContent = formatDate(post.created_at);
     el.articleReadtime.textContent = estimateReadTime(post.content);
     el.articleBody.innerHTML = renderMarkdown(post.content);
@@ -758,6 +884,7 @@
     el.likeBtn.classList.toggle("liked", liked);
     el.likeCount.textContent = String(post.likes || 0);
     el.editCurrentPostBtn.hidden = !isAdminAuthenticated();
+    updateReadingProgress();
 
     await refreshComments(post.id);
   }
@@ -887,6 +1014,31 @@
     }
   }
 
+  function updateWordCount() {
+    const words = el.postContent.value.trim().split(/\s+/).filter(Boolean).length;
+    el.editorWordCount.textContent = `${words} ${words === 1 ? "word" : "words"}`;
+  }
+
+  function insertMarkdownSnippet(kind) {
+    const textarea = el.postContent;
+    const start = textarea.selectionStart;
+    const end = textarea.selectionEnd;
+    const selected = textarea.value.slice(start, end) || "text";
+    const snippets = {
+      h2: `\n## ${selected}\n`,
+      bold: `**${selected}**`,
+      italic: `*${selected}*`,
+      quote: `\n> ${selected}\n`,
+      list: `\n- ${selected}\n`,
+      code: `\n\`\`\`\n${selected}\n\`\`\`\n`,
+      link: `[${selected}](https://example.com)`
+    };
+    const replacement = snippets[kind] || selected;
+    textarea.setRangeText(replacement, start, end, "end");
+    textarea.focus();
+    updateWordCount();
+  }
+
   function resetEditor() {
     state.editingPostId = null;
     state.slugTouched = false;
@@ -900,6 +1052,7 @@
     el.postContent.value = "";
     el.postPublished.checked = true;
     el.deletePostBtn.hidden = true;
+    updateWordCount();
     switchEditorTab("write");
     renderAdminPostsList();
   }
@@ -917,6 +1070,7 @@
     el.postContent.value = post.content;
     el.postPublished.checked = Boolean(post.published);
     el.deletePostBtn.hidden = false;
+    updateWordCount();
     switchEditorTab("write");
     renderAdminPostsList();
   }
@@ -940,14 +1094,13 @@
   // Routing & Data Refresh
   // ---------------------------------------------------------------------------
   async function loadAllPosts() {
-    el.postsStatus.textContent = "Loading articles...";
     el.postsStatus.hidden = false;
     try {
       state.posts = await db.fetchPosts();
       el.postsStatus.hidden = true;
     } catch (err) {
-      el.postsStatus.textContent = "Could not load articles. Check your Supabase config.";
-      showToast(err.message || "Database error", true);
+      el.postsStatus.hidden = true;
+      showToast(err.message || "Could not load articles from database.", true);
     }
   }
 
@@ -997,6 +1150,25 @@
       state.searchQuery = e.target.value;
       renderFeed();
     });
+
+    el.shareBtn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(location.href);
+        showToast("Article link copied!");
+      } catch {
+        showToast("Copy link from your browser address bar.");
+      }
+    });
+
+    el.postContent.addEventListener("input", updateWordCount);
+
+    document.querySelectorAll(".md-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        insertMarkdownSnippet(btn.dataset.md);
+      });
+    });
+
+    window.addEventListener("scroll", updateReadingProgress, { passive: true });
 
     el.likeBtn.addEventListener("click", async () => {
       if (!state.currentPost) return;
