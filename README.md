@@ -1,74 +1,83 @@
-# Inkwell — Free Static Blog with Free Cloud Database
+# ✦ Inkwell — AI-Built Blog with Free Supabase Database
 
-A complete, zero-cost blog website built with plain HTML, CSS, and JavaScript, backed by **Supabase** (free PostgreSQL + Auth).
+> **My first web project** — built completely with AI and powered by a **$0/month** cloud PostgreSQL database on **Supabase**.
 
-No build tools, no Node.js required, and **$0/month** to host.
+Inkwell is a lightweight, responsive blogging platform with no build tools, no frameworks, and no paid servers. It runs purely on static HTML, CSS, and JavaScript while connecting directly to a real cloud database and authentication system.
 
-## Files in This Folder
-
-- `index.html` — Blog home feed, single article view, comments, and admin editor
-- `styles.css` — Responsive light/dark theme styling
-- `config.js` — Site title, author name, and Supabase credentials
-- `app.js` — Blog reader, Markdown renderer, comments/likes, and admin CMS
-- `supabase_schema.sql` — PostgreSQL tables, RLS security policies, and starter post
+🌐 **GitHub Pages URL:** `https://itzsahil05.github.io/inkwell-blog/` *(enable in Repo Settings → Pages → `main` / `/ (root)`)*
 
 ---
 
-## 1. Preview Locally Right Now (Local Demo Mode)
+## ✨ Features
 
-Before connecting a cloud database, the site automatically runs in **Local Demo Mode** (saving posts and comments in your browser's `localStorage`).
+- **Article Feed & Discovery** — Clean editorial card layout with instant keyword search and `#tag` filtering.
+- **Markdown Reader & Live Preview** — Supports headings, bold/italic text, inline code, fenced code blocks, blockquotes, lists, and safe links.
+- **Live Reader Comments & Likes** — Visitors can leave comments and like articles stored directly in PostgreSQL.
+- **Built-in Admin Editor (`#/admin`)** — Protected by Supabase Auth (email & password) to create, edit, preview, publish, save as draft, or delete posts and moderate comments.
+- **Light & Dark Mode** — One-click theme switcher saved in browser `localStorage`.
+- **Automatic Local Demo Mode** — Clearing the Supabase credentials in `config.js` switches the site to browser `localStorage` so anyone can test it offline.
 
-Run a local static server from inside the `project` folder:
+---
+
+## 🛠️ Tech Stack ($0/month)
+
+| Layer | Technology | Cost |
+| :--- | :--- | :--- |
+| **Frontend** | Vanilla HTML5, CSS3, ES6+ JavaScript | Free |
+| **Database** | Supabase (PostgreSQL) | Free Tier |
+| **Authentication** | Supabase Auth (Email + Password) | Free Tier |
+| **Security** | PostgreSQL Row Level Security (RLS) | Built-in |
+| **Hosting** | GitHub Pages (or Cloudflare Pages / Vercel) | Free |
+
+---
+
+## 🔒 Database & Security Design
+
+The database schema (`supabase_schema.sql`) uses three tables with **Row Level Security (RLS)** enabled on every table:
+
+- **`posts`** — Public readers can view published posts (`published = true`); only the authenticated admin can create, update, or delete posts.
+- **`comments`** — Public readers can read and submit comments on published posts (with length validation); only the authenticated admin can delete comments.
+- **`post_likes` + `increment_post_likes()`** — Readers can like published posts through an RLS-protected `SECURITY INVOKER` RPC function and an internal trigger in a non-exposed `private` schema that updates the post's like count safely.
+
+---
+
+## 📁 Project Structure
+
+```text
+.
+├── index.html           # App shell (Feed, Article Reader, Comments, Admin Editor)
+├── styles.css           # Responsive editorial styling & Light/Dark themes
+├── config.js            # Site metadata and Supabase public URL / publishable key
+├── app.js               # Supabase client integration, Markdown parser, router & UI
+├── supabase_schema.sql  # Complete PostgreSQL schema, triggers, and RLS policies
+├── .nojekyll            # Disables Jekyll processing on GitHub Pages
+└── README.md            # Project documentation
+```
+
+---
+
+## 🚀 Run Locally or Fork Your Own
+
+### 1. Preview Locally
 
 ```bash
-cd /home/linux/download2/project
 python3 -m http.server 8000
 ```
 
-Then open `http://localhost:8000` in your browser.
+Open `http://localhost:8000` in your browser.
+
+### 2. Connect Your Own Free Supabase Project
+
+1. Create a free project at [supabase.com](https://supabase.com).
+2. Open **SQL Editor → New Query**, paste the contents of `supabase_schema.sql`, and click **Run**.
+3. Go to **Authentication → Providers → Email** and turn **OFF** *"Allow new users to sign up"* so visitors cannot register admin accounts.
+4. Go to **Authentication → Users → Add user** and create your own admin email & password (with **Auto Confirm User** checked).
+5. Copy your **Project URL** and **Publishable / Anon Key** from **Project Settings → API** into `config.js`.
+
+### 3. Host Online for Free
+
+Push the files to a public GitHub repository and enable **Settings → Pages → Deploy from a branch (`main` / root)** — or drag-and-drop the folder into Cloudflare Pages or Vercel.
 
 ---
 
-## 2. Connect Your Free Supabase Database (5 Minutes)
-
-1. **Create a free Supabase account & project** at [supabase.com](https://supabase.com) (free tier includes 500 MB PostgreSQL database and 50,000 monthly active auth users — no credit card needed).
-2. **Create the tables & security policies:**
-   - Open your Supabase project → **SQL Editor** → **New Query**
-   - Copy the entire contents of `supabase_schema.sql` and click **Run**
-3. **Create your Admin login (and lock signups):**
-   - Go to **Authentication → Providers → Email** and turn **OFF** *"Allow new users to sign up"* (so visitors cannot create admin accounts)
-   - Go to **Authentication → Users → Add user → Create new user** and enter your own email & password (check **Auto Confirm User**)
-4. **Paste your keys into `config.js`:**
-   - Go to **Project Settings → API** (or **Data API** / **API Keys**)
-   - Copy **Project URL** and **anon public** key into `config.js`:
-
-```js
-window.BLOG_CONFIG = {
-  SITE_TITLE: "Inkwell",
-  SITE_TAGLINE: "Thoughts, notes, and stories powered by a free cloud database.",
-  AUTHOR_NAME: "Your Name",
-  SUPABASE_URL: "https://your-project-id.supabase.co",
-  SUPABASE_ANON_KEY: "your-anon-public-key"
-};
-```
-
-5. Reload the site — the badge in the header will switch from **Local Demo** to **Live Supabase**.
-
----
-
-## 3. Deploy Online for Free ($0/forever)
-
-Because this is a pure static site (`index.html`, `styles.css`, `config.js`, `app.js`), you can host it free on any static host:
-
-### Option A: Cloudflare Pages (drag-and-drop or Git)
-1. Sign up at [dash.cloudflare.com](https://dash.cloudflare.com) → **Workers & Pages → Create → Pages**
-2. Upload the `project` folder (make sure `supabase_schema.sql` and `README.md` are optional or excluded if desired, though neither holds secrets)
-3. Deploy — you get a free `*.pages.dev` HTTPS URL immediately.
-
-### Option B: GitHub Pages
-1. Push the contents of `project/` to a GitHub repository.
-2. Go to **Repository → Settings → Pages → Source: Deploy from a branch (`main` / root)**.
-3. Your site goes live at `https://<username>.github.io/<repo>/`.
-
-### Option C: Vercel
-1. Go to [vercel.com](https://vercel.com) → **Add New Project** → import your Git repo (no build command needed; output directory is `.`).
+*Built as a first step into full-stack web development with AI + Supabase.*
