@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Inkwell — Blog</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="#/" class="brand" id="brand-link">
+        <span class="brand-mark" aria-hidden="true">✦</span>
+        <span class="brand-name" id="site-title">Inkwell</span>
+      </a>
+
+      <nav class="header-actions" aria-label="Primary actions">
+        <span id="mode-badge" class="mode-badge" title="Database connection status">
+          Local Demo
+        </span>
+        <button id="theme-toggle" class="btn btn-ghost btn-icon" type="button" aria-label="Toggle color theme" title="Toggle dark/light theme">
+          <span id="theme-icon" aria-hidden="true">☾</span>
+        </button>
+        <button id="admin-nav-btn" class="btn btn-secondary" type="button">
+          Admin
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- Toast notification -->
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+    <!-- HOME / FEED VIEW -->
+    <section id="feed-view" class="view">
+      <div class="hero">
+        <p class="hero-eyebrow" id="hero-author">By Site Author</p>
+        <h1 class="hero-title" id="hero-title">Inkwell</h1>
+        <p class="hero-subtitle" id="site-tagline">
+          Thoughts, notes, and stories powered by a free cloud database.
+        </p>
+      </div>
+
+      <div class="feed-controls">
+        <div class="search-wrap">
+          <label for="search-input" class="sr-only">Search articles</label>
+          <input
+            id="search-input"
+            type="search"
+            class="input search-input"
+            placeholder="Search articles by title, content, or tag..."
+            autocomplete="off"
+          />
+        </div>
+        <div id="tag-filters" class="tag-filters" role="group" aria-label="Filter by tag"></div>
+      </div>
+
+      <div id="posts-status" class="status-line" hidden></div>
+      <div id="posts-grid" class="posts-grid"></div>
+      <div id="empty-state" class="empty-state" hidden>
+        <h2>No matching articles</h2>
+        <p>Try clearing your search or tag filter, or create a new post from the Admin panel.</p>
+      </div>
+    </section>
+
+    <!-- SINGLE POST VIEW -->
+    <section id="post-view" class="view" hidden>
+      <div class="post-topbar">
+        <button id="back-to-feed-btn" class="btn btn-ghost" type="button">
+          ← All articles
+        </button>
+        <button id="edit-current-post-btn" class="btn btn-secondary" type="button" hidden>
+          Edit post
+        </button>
+      </div>
+
+      <article class="article">
+        <div id="article-cover-wrap" class="article-cover-wrap" hidden>
+          <img id="article-cover" class="article-cover" alt="" />
+        </div>
+        <header class="article-header">
+          <div id="article-tags" class="card-tags"></div>
+          <h1 id="article-title" class="article-title"></h1>
+          <div class="article-meta">
+            <span id="article-author"></span>
+            <span aria-hidden="true">·</span>
+            <time id="article-date"></time>
+            <span aria-hidden="true">·</span>
+            <span id="article-readtime"></span>
+          </div>
+        </header>
+
+        <div id="article-body" class="article-body prose"></div>
+
+        <footer class="article-footer">
+          <button id="like-btn" class="btn btn-like" type="button">
+            <span aria-hidden="true">♥</span>
+            <span>Like</span>
+            <span id="like-count" class="like-count">0</span>
+          </button>
+        </footer>
+      </article>
+
+      <section class="comments-section" aria-labelledby="comments-heading">
+        <h2 id="comments-heading" class="comments-heading">
+          Comments (<span id="comments-count">0</span>)
+        </h2>
+
+        <form id="comment-form" class="comment-form">
+          <div class="form-row">
+            <label for="comment-author" class="label">Your name</label>
+            <input
+              id="comment-author"
+              name="author"
+              type="text"
+              class="input"
+              maxlength="80"
+              placeholder="Jane Doe"
+              required
+            />
+          </div>
+          <div class="form-row">
+            <label for="comment-body" class="label">Comment</label>
+            <textarea
+              id="comment-body"
+              name="body"
+              class="input textarea"
+              rows="3"
+              maxlength="2000"
+              placeholder="Share your thoughts..."
+              required
+            ></textarea>
+          </div>
+          <div class="form-actions">
+            <button id="comment-submit-btn" type="submit" class="btn btn-primary">
+              Post comment
+            </button>
+          </div>
+        </form>
+
+        <div id="comments-list" class="comments-list"></div>
+      </section>
+    </section>
+
+    <!-- ADMIN VIEW -->
+    <section id="admin-view" class="view" hidden>
+      <div class="post-topbar">
+        <button id="admin-back-btn" class="btn btn-ghost" type="button">
+          ← Back to blog
+        </button>
+        <div class="admin-topbar-actions">
+          <button id="admin-signout-btn" class="btn btn-ghost" type="button" hidden>
+            Sign out
+          </button>
+        </div>
+      </div>
+
+      <!-- Login Card -->
+      <div id="admin-login-panel" class="panel auth-panel">
+        <h1>Admin Sign In</h1>
+        <p id="auth-mode-help" class="muted"></p>
+
+        <form id="supabase-login-form" class="stack" hidden>
+          <div class="form-row">
+            <label for="login-email" class="label">Admin email</label>
+            <input id="login-email" type="email" class="input" autocomplete="email" required />
+          </div>
+          <div class="form-row">
+            <label for="login-password" class="label">Password</label>
+            <input id="login-password" type="password" class="input" autocomplete="current-password" required />
+          </div>
+          <button type="submit" class="btn btn-primary">Sign in with Supabase</button>
+        </form>
+
+        <div id="demo-login-box" class="stack" hidden>
+          <div class="info-callout">
+            <strong>Running in Local Demo Mode</strong>
+            <p>
+              No Supabase credentials are set in <code>config.js</code> yet, so posts and
+              comments are saved locally in your browser. See <code>README.md</code> to connect
+              your free Supabase database in 5 minutes.
+            </p>
+          </div>
+          <div class="row-actions">
+            <button id="demo-enter-btn" type="button" class="btn btn-primary">
+              Open Demo Admin Editor
+            </button>
+            <button id="demo-reset-btn" type="button" class="btn btn-secondary">
+              Reset Demo Data
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dashboard + Editor -->
+      <div id="admin-dashboard" class="admin-dashboard" hidden>
+        <div class="admin-header">
+          <div>
+            <h1>Manage Posts</h1>
+            <p id="admin-user-label" class="muted"></p>
+          </div>
+          <button id="new-post-btn" type="button" class="btn btn-primary">
+            + New Post
+          </button>
+        </div>
+
+        <div class="admin-layout">
+          <aside class="panel admin-posts-panel">
+            <h2 class="panel-title">All Articles</h2>
+            <div id="admin-posts-list" class="admin-posts-list"></div>
+          </aside>
+
+          <section class="panel admin-editor-panel">
+            <div class="editor-header">
+              <h2 id="editor-heading" class="panel-title">Create New Post</h2>
+              <div class="editor-tabs" role="tablist">
+                <button id="tab-write" type="button" class="tab-btn active" role="tab" aria-selected="true">
+                  Write
+                </button>
+                <button id="tab-preview" type="button" class="tab-btn" role="tab" aria-selected="false">
+                  Preview
+                </button>
+              </div>
+            </div>
+
+            <form id="post-editor-form" class="stack">
+              <input id="post-id" type="hidden" />
+
+              <div class="form-row">
+                <label for="post-title" class="label">Title</label>
+                <input id="post-title" type="text" class="input" maxlength="200" placeholder="My First Post" required />
+              </div>
+
+              <div class="form-grid-2">
+                <div class="form-row">
+                  <label for="post-slug" class="label">URL Slug</label>
+                  <input id="post-slug" type="text" class="input" maxlength="220" placeholder="my-first-post" required />
+                </div>
+                <div class="form-row">
+                  <label for="post-tags" class="label">Tags (comma-separated)</label>
+                  <input id="post-tags" type="text" class="input" placeholder="tech, guide, thoughts" />
+                </div>
+              </div>
+
+              <div class="form-row">
+                <label for="post-excerpt" class="label">Short Excerpt</label>
+                <input id="post-excerpt" type="text" class="input" maxlength="300" placeholder="A one-sentence summary shown on the home feed." />
+              </div>
+
+              <div class="form-row">
+                <label for="post-cover" class="label">Cover Image URL (optional)</label>
+                <input id="post-cover" type="url" class="input" placeholder="https://images.unsplash.com/..." />
+              </div>
+
+              <div id="write-pane" class="form-row">
+                <label for="post-content" class="label">
+                  Content (supports Markdown: # headings, **bold**, *italic*, `code`, > quotes, - lists, [links](https://...))
+                </label>
+                <textarea
+                  id="post-content"
+                  class="input textarea editor-textarea"
+                  rows="12"
+                  placeholder="Write your article here..."
+                  required
+                ></textarea>
+              </div>
+
+              <div id="preview-pane" class="preview-pane prose" hidden></div>
+
+              <div class="editor-footer">
+                <label class="checkbox-label">
+                  <input id="post-published" type="checkbox" checked />
+                  <span>Published (visible to everyone)</span>
+                </label>
+
+                <div class="row-actions">
+                  <button id="delete-post-btn" type="button" class="btn btn-danger" hidden>
+                    Delete
+                  </button>
+                  <button id="save-post-btn" type="submit" class="btn btn-primary">
+                    Save Post
+                  </button>
+                </div>
+              </div>
+            </form>
+          </section>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p id="footer-copy">Inkwell · Hosted free as a static site</p>
+      <p class="muted">Zero-cost stack: HTML/CSS/JS + Supabase Free Tier</p>
+    </div>
+  </footer>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
