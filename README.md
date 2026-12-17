@@ -4,8 +4,7 @@
 
 Inkwell is a lightweight, responsive blogging platform with no build tools, no frameworks, and no paid servers. It runs purely on static HTML, CSS, and JavaScript while connecting directly to a real cloud database and authentication system.
 
-🌐 **GitHub Pages URL:** `https://itzsahil05.github.io/inkwell-blog/` *(enable in Repo Settings → Pages → `main` / `/ (root)`)*
-
+🌐 **GitHub Pages URL:** `https://itzsahil05.github.io/inkwell-blog/` 
 ---
 
 ## ✨ Features
